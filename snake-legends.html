@@ -106,7 +106,10 @@
   .powerup-chip.slow{color:var(--diamond);border:1px solid rgba(6,182,212,.3);}
   .powerup-chip.shield{color:var(--special);border:1px solid rgba(250,204,21,.3);}
 
-  #dpad{position:absolute;bottom:24px;right:18px;z-index:20;width:130px;height:130px;}
+  #dpad{position:absolute;bottom:24px;right:18px;z-index:20;width:130px;height:130px;
+    background:rgba(15,23,42,0.55);border-radius:18px;padding:4px;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.06),0 4px 24px rgba(0,0,0,0.4);
+    backdrop-filter:blur(4px);}
   .dpad-btn{position:absolute;width:42px;height:42px;
     background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);
     border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;
@@ -503,10 +506,29 @@ function resizeCanvas(){
 }
 
 // ── SPAWN ─────────────────────────────────────────────────────────────────────
+function getDpadBlockedCells(){
+  // D-pad is 130x130px, bottom:24px, right:18px — add 16px padding around it
+  const pad=16;
+  const dpadW=130+pad*2, dpadH=130+pad*2;
+  const dpadRight=18-pad, dpadBottom=24-pad;
+  // Convert pixel rect to cell range (cells that overlap this region)
+  const x1=Math.floor((W-dpadRight-dpadW)/CELL);
+  const x2=Math.ceil((W-dpadRight)/CELL);
+  const y1=Math.floor((H-dpadBottom-dpadH)/CELL);
+  const y2=Math.ceil((H-dpadBottom)/CELL);
+  return{x1,x2,y1,y2};
+}
 function randCell(){
+  const blocked=getDpadBlockedCells();
   let x,y,tries=0;
-  do{x=Math.floor(Math.random()*cols);y=Math.floor(Math.random()*rows)+Math.ceil(HUD_H/CELL);tries++;}
-  while(snake.some(s=>s.x===x&&s.y===y)&&tries<300);
+  do{
+    x=Math.floor(Math.random()*cols);
+    y=Math.floor(Math.random()*rows)+Math.ceil(HUD_H/CELL);
+    tries++;
+  }while(tries<300&&(
+    snake.some(s=>s.x===x&&s.y===y)||
+    (x>=blocked.x1&&x<=blocked.x2&&y>=blocked.y1&&y<=blocked.y2)
+  ));
   return{x,y};
 }
 
